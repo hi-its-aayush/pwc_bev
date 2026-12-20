@@ -112,9 +112,9 @@ document.querySelectorAll('#nav a').forEach(function(a){
   });
 });
 
-document.querySelectorAll('.tb').forEach(function(b){
+document.querySelectorAll('#p-history .tb').forEach(function(b){
   b.addEventListener('click', function(){
-    document.querySelectorAll('.tb').forEach(function(x){x.classList.remove('on');});
+    document.querySelectorAll('#p-history .tb').forEach(function(x){x.classList.remove('on');});
     b.classList.add('on');
     document.querySelectorAll('#p-history > div[id]').forEach(function(d){d.style.display='none';});
     G(b.dataset.t).style.display='block';
@@ -219,7 +219,7 @@ function renderInv(){
     var s=soh(i),sc=s<=0?'var(--acc)':s<=3?'#f39c12':'var(--wht)';
     var vt=i.vintage?'<span style="font-size:11px;color:var(--mut);margin-left:6px">'+i.vintage+'</span>':'';
     return '<tr style="border-bottom:1px solid var(--bdr);cursor:pointer" onclick="openEdit('+i.id+')" title="Click to edit SOH">'
-      +'<td style="padding:10px 16px;font-weight:500;color:var(--acc)">'+i.name+vt+'</td>'
+      +'<td class="inv-item-name" style="padding:10px 16px">'+i.name+vt+'</td>'
       +'<td style="padding:10px 16px;text-align:center;font-weight:700;font-size:15px;color:'+sc+'">'+fmtN(Math.max(0,s))+'</td>'
       +'</tr>';
   }
@@ -739,7 +739,8 @@ async function loadHist(){
 async function viewOrd(id){
   var r=await sb.from('orders').select('*,order_lines(*,items(name,category))').eq('id',id).single();
   var d=r.data,tot=(d.order_lines||[]).reduce(function(s,l){return s+(l.quantity||0)*(l.unit_cost||0);},0);
-  G('mordb').innerHTML='<div style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--bdr)"><b>'+d.order_date+'</b> · '+(d.ordered_by||'—')+(d.notes?'<br><small style="color:var(--mut)">'+d.notes+'</small>':'')+'</div><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:var(--sur2)"><th style="padding:8px">Item</th><th style="padding:8px;text-align:center">Qty</th><th style="padding:8px;text-align:right">Unit Cost</th><th style="padding:8px;text-align:right">Total</th></tr></thead><tbody>'+(d.order_lines||[]).map(function(l){return'<tr style="border-bottom:1px solid var(--bdr)"><td style="padding:8px">'+(l.items?l.items.name:'—')+'</td><td style="padding:8px;text-align:center">'+l.quantity+'</td><td style="padding:8px;text-align:right">'+fmt(l.unit_cost)+'</td><td style="padding:8px;text-align:right;font-weight:600">'+fmt((l.quantity||0)*(l.unit_cost||0))+'</td></tr>';}).join('')+'</tbody><tfoot><tr style="background:var(--sur2)"><td colspan="3" style="padding:10px;font-weight:700;text-align:right">TOTAL</td><td style="padding:10px;font-weight:700;text-align:right;color:var(--grn)">'+fmt(tot)+'</td></tr></tfoot></table>';
+  G('mordb').innerHTML='<div style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--bdr)"><b>'+d.order_date+'</b> · '+(d.ordered_by||'—')+(d.notes?'<br><small style="color:var(--mut)">'+d.notes+'</small>':'')+'</div><div class="tw"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:var(--sur2)"><th style="padding:8px">Item</th><th style="padding:8px;text-align:center">Qty</th><th style="padding:8px;text-align:right">Unit Cost</th><th style="padding:8px;text-align:right">Total</th></tr></thead><tbody>'+(d.order_lines||[]).map(function(l){return'<tr style="border-bottom:1px solid var(--bdr)"><td style="padding:8px">'+(l.items?l.items.name:'—')+'</td><td style="padding:8px;text-align:center">'+l.quantity+'</td><td style="padding:8px;text-align:right">'+fmt(l.unit_cost)+'</td><td style="padding:8px;text-align:right;font-weight:600">'+fmt((l.quantity||0)*(l.unit_cost||0))+'</td></tr>';}).join('')+'</tbody><tfoot><tr style="background:var(--sur2)"><td colspan="3" style="padding:10px;font-weight:700;text-align:right">TOTAL</td><td style="padding:10px;font-weight:700;text-align:right;color:var(--grn-hi)">'+fmt(tot)+'</td></tr></tfoot></table></div>';
+  G('mordmf').innerHTML='<button class="btn bo" onclick="closeMo(\'mordm\')">Close</button>';
   openMo('mordm');
 }
 
@@ -856,6 +857,12 @@ function filterCItems(){
     var name=row.cells[0]?row.cells[0].textContent.toLowerCase():'';
     row.style.display=(!q||name.includes(q))?'':'none';
   });
+  document.querySelectorAll('#cgrp > div').forEach(function(box){
+    var rows=box.querySelectorAll('tbody tr');
+    if(!rows.length)return;
+    var vis=Array.from(rows).some(function(r){return r.style.display!=='none';});
+    box.style.display=vis?'':'none';
+  });
 }
 
 // ── STOCKTAKE ─────────────────────────────────────────────────
@@ -939,8 +946,8 @@ async function saveStocktake(){
   var confirmed=confirm('Save stocktake? This will update SOH for '+entries.length+' item(s) and record it in history.');
   if(!confirmed)return;
 
-  var btn=G('stoverlay').querySelector('.btn.bs');
-  if(btn){btn.disabled=true;btn.textContent='Saving…';}
+  var btns=G('stoverlay').querySelectorAll('.btn.bs');
+  btns.forEach(function(btn){btn.disabled=true;btn.textContent='Saving…';});
 
   try{
     // Update each item — set opening_soh to physical count, zero orders_in and consumed
@@ -973,7 +980,7 @@ async function saveStocktake(){
   }catch(ex){
     toast('Error: '+ex.message,true);
   }finally{
-    if(btn){btn.disabled=false;btn.textContent='💾 Save Stocktake & Update Inventory';}
+    btns.forEach(function(btn){btn.disabled=false;btn.textContent='Save Stocktake';});
   }
 }
 
@@ -1671,7 +1678,7 @@ function buildItemForm(i,container){
   var CATS=['Champagne','Sparkling','White','Rose','Red','Dessert Wine','Non-Alc Wine','Non-Alc Cocktail','Beer','Soft Drink','Water','Juice','Spirit','Mixer'];
   var TIERS=['Luxe $65+','Client $30-65','Staff <$30','Non-Alc','Complimentary','Beer/Spirits'];
   var SUPS=['Sydney Wines','Noah Juices',"Young Henry's"];
-  var grid=document.createElement('div'); grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:14px';
+  var grid=document.createElement('div'); grid.className='fr';
   function fg(label,el,full){var d=document.createElement('div');if(full)d.style.gridColumn='1/-1';var l=document.createElement('label');l.style.cssText='font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px';l.textContent=label;d.appendChild(l);d.appendChild(el);grid.appendChild(d);}
   function inp(id,val,ph,type){var e=document.createElement('input');e.type=type||'text';e.id=id;e.value=val!==undefined&&val!==null?val:'';e.placeholder=ph||'';if(type==='number'){e.step='any';e.min='0';}e.style.cssText='width:100%;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);border-radius:7px;padding:9px 12px;font-size:13px;font-family:inherit;outline:none';return e;}
   function sel(id,opts,val){var e=document.createElement('select');e.id=id;e.style.cssText='width:100%;background:var(--sur2);border:1px solid var(--bdr);color:var(--txt);border-radius:7px;padding:9px 12px;font-size:13px;font-family:inherit';opts.forEach(function(o){var op=document.createElement('option');op.value=o;op.textContent=o;if(o===val)op.selected=true;e.appendChild(op);});return e;}
@@ -1728,10 +1735,8 @@ async function confirmRemoveItem(id,name){
 }
 
 // ── STEPPER ENHANCEMENT ───────────────────────────────────────
-// Auto-wraps every number input with − / + buttons
+// Auto-wraps every number input with − / + buttons (styled in style.css)
 (function(){
-  var CSS='.stepper{display:inline-flex;align-items:center;gap:6px;justify-content:center}.stepper-btn{background:var(--sur2);border:1px solid var(--bdr);border-radius:6px;width:28px;height:28px;color:var(--wht);font-size:16px;font-weight:700;cursor:pointer;line-height:1;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;transition:background .12s,border-color .12s}.stepper-btn:hover{background:var(--bdr);border-color:var(--acc)}.stepper-btn:active{transform:scale(.94)}';
-  var s=document.createElement('style');s.textContent=CSS;document.head.appendChild(s);
   function bump(inp,d){var step=parseFloat(inp.step)||1,min=inp.min!==''?parseFloat(inp.min):-Infinity,max=inp.max!==''?parseFloat(inp.max):Infinity,cur=parseFloat(inp.value)||0,next=Math.min(max,Math.max(min,cur+d*step));inp.value=(step%1===0)?String(Math.round(next)):String(next);inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));}
   function isStepBtn(el){if(!el||el.tagName!=='BUTTON')return false;var t=(el.textContent||'').trim();return t==='−'||t==='-'||t==='+';}
   function wrap(inp){
@@ -1750,4 +1755,24 @@ async function confirmRemoveItem(id,name){
   function scan(){document.querySelectorAll('input[type="number"]').forEach(wrap);}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan);else scan();
   new MutationObserver(function(muts){for(var i=0;i<muts.length;i++){var m=muts[i];for(var j=0;j<m.addedNodes.length;j++){var n=m.addedNodes[j];if(n.nodeType!==1)continue;if(n.matches&&n.matches('input[type="number"]'))wrap(n);if(n.querySelectorAll)n.querySelectorAll('input[type="number"]').forEach(wrap);}}}).observe(document.body,{childList:true,subtree:true});
+})();
+
+// ── THEME TOGGLE (DARK / LIGHT) ───────────────────────────────
+(function(){
+  var btn=document.getElementById('themebtn');
+  var sun='<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+  var moon='<svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+  function apply(t){
+    document.documentElement.dataset.theme=t;
+    if(btn){
+      btn.innerHTML=(t==='light')?moon:sun;
+      btn.title=(t==='light')?'Switch to dark mode':'Switch to light mode';
+      btn.setAttribute('aria-label',btn.title);
+    }
+    try{localStorage.setItem('pbev-theme',t);}catch(e){}
+  }
+  var saved='dark';
+  try{if(localStorage.getItem('pbev-theme')==='light')saved='light';}catch(e){}
+  apply(saved);
+  if(btn)btn.addEventListener('click',function(){apply(document.documentElement.dataset.theme==='light'?'dark':'light');});
 })();
