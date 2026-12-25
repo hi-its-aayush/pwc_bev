@@ -1,0 +1,25 @@
+# macOS / OS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment & local secrets
+.env
+.env.local
+.env.*.local
+.dev.vars
+
+# Build / logs / archives
+node_modules/
+.wrangler/
+*.log
+*.zip
